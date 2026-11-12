@@ -161,6 +161,7 @@ _kt_toolchain = rule(
                 "2.2",
                 "2.3",
                 "2.4",
+                "2.5",
             ],
         ),
         "btapi_runtime": attr.label(
@@ -360,6 +361,7 @@ _kt_toolchain = rule(
                 "2.2",
                 "2.3",
                 "2.4",
+                "2.5",
             ],
         ),
         "supports_path_mapping": attr.bool(
