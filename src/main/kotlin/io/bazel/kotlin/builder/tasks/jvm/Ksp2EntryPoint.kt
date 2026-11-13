@@ -37,7 +37,8 @@ interface Ksp2EntryPoint {
    * @param removedSources the sources that were removed since the caches were written.
    * @param changedClasses the classpath classes that changed since the caches were written, by
    *   binary name with nested classes separated by dots.
-   * @param logLevel Logger level (0=ERROR, 1=WARN, 2=INFO, 3=LOGGING)
+   * @param logLevel Minimum KspGradleLogger level that prints
+   *   (0=LOGGING, 1=INFO, 3=WARN, 5=ERROR). Defaults to WARN.
    * @return Exit code (0 for success)
    */
   @Suppress("LongParameterList")
@@ -64,6 +65,6 @@ interface Ksp2EntryPoint {
     modifiedSources: List<File> = emptyList(),
     removedSources: List<File> = emptyList(),
     changedClasses: List<String> = emptyList(),
-    logLevel: Int = 1,
+    logLevel: Int = 3,
   ): Int
 }
