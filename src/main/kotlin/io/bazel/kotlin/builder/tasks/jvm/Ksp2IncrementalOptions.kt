@@ -45,7 +45,7 @@ data class Ksp2IncrementalOptions(
     fun fromWorkerFlags(flags: Iterable<String>): Ksp2IncrementalOptions? {
       var enabled = false
       var options = Ksp2IncrementalOptions()
-      for (flag in flags.filter { it == FLAG || it.startsWith(FLAG + "_") }) {
+      for (flag in flags.filter { it.substringBefore('=').let { n -> n == FLAG || n.startsWith(FLAG + "_") } }) {
         val name = flag.substringBefore('=')
         val value =
           when (if ('=' in flag) flag.substringAfter('=') else null) {

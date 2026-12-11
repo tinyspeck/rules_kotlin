@@ -268,7 +268,12 @@ class Ksp2Task(
           outputs = listOf(generatedSourcesOutput, generatedClassesOutput),
           configuration =
             listOf("processor_classpath") +
-              processorClasspath.map { "$it\t${taskContext.inputDigests[it].orEmpty()}" } +
+              processorClasspath.map {
+                val digest =
+                  taskContext.inputDigests[it]?.takeIf { d -> d.isNotEmpty() }
+                    ?: contentFingerprintOf(listOf(it))
+                "$it\t$digest"
+              } +
               listOf("options") +
               processorOptions.toSortedMap().map { (key, value) -> "$key=$value" } +
               listOf(

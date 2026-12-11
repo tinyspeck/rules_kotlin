@@ -1310,7 +1310,13 @@ class IncrementalCompilation
         plugin.options
           .filterNot {
             plugin.id == JDEPS_GEN_PLUGIN_ID && it.substringBefore('=') in JDEPS_CLASSPATH_OPTIONS
-          }.forEach { add("plugin_option", it) }
+          }.forEach { option ->
+            add("plugin_option", option)
+            // A file an option names, such as Compose's stability configuration, is an input too.
+            option.split('=', ',', ':', ';', ' ').forEach { token ->
+              inputDigests.digestOf(token)?.let { add("plugin_option_input", "$token $it") }
+            }
+          }
       }
       add("jdeps", task.outputs.jdeps.isNotEmpty())
       add("abi", task.outputs.abijar.isNotEmpty())
@@ -1446,10 +1452,12 @@ class IncrementalCompilation
           }
         }
       }
-      val linked = if (linksSupported) stamps(to) else emptyMap()
+      // Read the existing tree even without hard links, so a file missing from `from` is deleted.
+      val existing = stamps(to)
+      val linked = if (linksSupported) existing else emptyMap()
       var removed = false
-      linked.forEach { (relative, stamp) ->
-        if (stamp.key == null || stamps[relative] != stamp) {
+      existing.forEach { (relative, stamp) ->
+        if (!linksSupported || stamp.key == null || stamps[relative] != stamp) {
           Files.delete(to.resolve(relative))
           removed = true
         }

@@ -70,7 +70,7 @@ data class IncrementalCompilationOptions(
     fun fromWorkerFlags(flags: Iterable<String>): IncrementalCompilationOptions? {
       var enabled = false
       var options = IncrementalCompilationOptions()
-      for (flag in flags.filter { it == FLAG || it.startsWith(FLAG + "_") }) {
+      for (flag in flags.filter { it.substringBefore('=').let { n -> n == FLAG || n.startsWith(FLAG + "_") } }) {
         val name = flag.substringBefore('=')
         val value = if ('=' in flag) flag.substringAfter('=') else null
 

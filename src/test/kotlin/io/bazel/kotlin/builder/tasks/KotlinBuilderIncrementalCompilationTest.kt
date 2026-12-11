@@ -162,6 +162,18 @@ class KotlinBuilderIncrementalCompilationTest {
   }
 
   @Test
+  fun `a valued main flag turns incremental compilation on and off, the last one winning`() {
+    assertThat(
+      IncrementalCompilationOptions.fromWorkerFlags(listOf("--experimental_incremental_compilation=true")),
+    ).isEqualTo(IncrementalCompilationOptions())
+    assertThat(
+      IncrementalCompilationOptions.fromWorkerFlags(
+        listOf("--experimental_incremental_compilation", "--experimental_incremental_compilation=false"),
+      ),
+    ).isNull()
+  }
+
+  @Test
   fun `worker flags set the incremental compilation options`() {
     assertThat(
       IncrementalCompilationOptions.fromWorkerFlags(listOf("--experimental_incremental_compilation")),

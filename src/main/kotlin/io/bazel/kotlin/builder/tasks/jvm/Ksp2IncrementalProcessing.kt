@@ -420,7 +420,7 @@ class Ksp2IncrementalProcessing(
     }
 
     for (source in request.sources) {
-      val digest = request.inputDigests[source] ?: sha256(Files.readAllBytes(Paths.get(source)))
+      val digest = request.inputDigests[source]?.takeIf { it.isNotEmpty() } ?: sha256(Files.readAllBytes(Paths.get(source)))
       stage(source, Staged(digest, "")) {
         Files.copy(Paths.get(source), it, StandardCopyOption.REPLACE_EXISTING)
       }
@@ -429,7 +429,7 @@ class Ksp2IncrementalProcessing(
     val sourceJars = LinkedHashMap<String, String>()
     for (sourceJar in request.sourceJars) {
       val digest =
-        request.inputDigests[sourceJar] ?: sha256(Files.readAllBytes(Paths.get(sourceJar)))
+        request.inputDigests[sourceJar]?.takeIf { it.isNotEmpty() } ?: sha256(Files.readAllBytes(Paths.get(sourceJar)))
       sourceJars[sourceJar] = digest
       val unchanged =
         previous
@@ -465,7 +465,7 @@ class Ksp2IncrementalProcessing(
     val libraries = LinkedHashMap<String, String>()
     for (library in request.libraries) {
       libraries[library] =
-        request.inputDigests[library] ?: sha256(Files.readAllBytes(Paths.get(library)))
+        request.inputDigests[library]?.takeIf { it.isNotEmpty() } ?: sha256(Files.readAllBytes(Paths.get(library)))
     }
     val changedLibraries =
       libraries.filter { (library, digest) -> previous?.libraries?.get(library) != digest }

@@ -228,6 +228,14 @@ class Ksp2IncrementalTest {
     assertThat(
       Ksp2IncrementalOptions.fromWorkerFlags(listOf("${Ksp2IncrementalOptions.FLAG}=false")),
     ).isNull()
+    assertThat(
+      Ksp2IncrementalOptions.fromWorkerFlags(listOf("${Ksp2IncrementalOptions.FLAG}=true")),
+    ).isEqualTo(Ksp2IncrementalOptions())
+    assertThat(
+      Ksp2IncrementalOptions.fromWorkerFlags(
+        listOf(Ksp2IncrementalOptions.FLAG, "${Ksp2IncrementalOptions.FLAG}=false"),
+      ),
+    ).isNull()
     assertThrows(IllegalArgumentException::class.java) {
       Ksp2IncrementalOptions.fromWorkerFlags(listOf("${Ksp2IncrementalOptions.FLAG}_unknown"))
     }
