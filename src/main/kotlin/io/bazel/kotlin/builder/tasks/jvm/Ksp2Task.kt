@@ -26,11 +26,14 @@ import io.bazel.worker.Work
 import io.bazel.worker.WorkerContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import java.net.URLClassLoader
 import java.nio.charset.StandardCharsets
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.GregorianCalendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.jar.JarEntry
@@ -105,7 +108,14 @@ class Ksp2Task(
     ): URLClassLoader {
       val sortedClasspath = processorClasspath.sorted()
       val cacheKey = sortedClasspath.joinToString(File.pathSeparator)
-      val fingerprint = fingerprintOf(sortedClasspath, inputDigests)
+      // Remote persistent workers (BuildBuddy without preserve-workspace) send no request digests
+      // and can reuse a path for a different processor jar, so fingerprint the jars' contents.
+      val fingerprint =
+        if (inputDigests.isEmpty()) {
+          contentFingerprintOf(sortedClasspath)
+        } else {
+          fingerprintOf(sortedClasspath, inputDigests)
+        }
       return classLoaderCache
         .compute(cacheKey) { _, existing ->
           if (existing != null && existing.fingerprint == fingerprint) {
@@ -133,6 +143,22 @@ class Ksp2Task(
           )
         }!!
         .classLoader
+    }
+
+    private fun contentFingerprintOf(classpath: List<String>): String {
+      val digest = MessageDigest.getInstance("SHA-256")
+      for (path in classpath) {
+        digest.update(path.toByteArray(StandardCharsets.UTF_8))
+        digest.update(0.toByte())
+        val file = File(path)
+        if (file.isFile) {
+          file.inputStream().use { input ->
+            input.copyTo(DigestOutputStream(OutputStream.nullOutputStream(), digest))
+          }
+        }
+        digest.update(0.toByte())
+      }
+      return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     fun clearKspClassLoaderCacheForTesting() {

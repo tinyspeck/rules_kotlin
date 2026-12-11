@@ -242,15 +242,25 @@ class Ksp2TaskTest {
   }
 
   @Test
-  fun testKspClassLoaderCacheWithoutRequestDigestsReusesTheLoader() {
-    // The single-invocation mode carries no request digests; its process ends after the request.
+  fun testKspClassLoaderCacheWithoutRequestDigestsReusesTheLoaderForUnchangedJars() {
+    val jar = tmp.newFile("processor.jar").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+    val classpath = listOf(jar.absolutePath)
+
+    val firstClassLoader = getKspClassLoader(classpath)
+
+    assertThat(getKspClassLoader(classpath)).isSameInstanceAs(firstClassLoader)
+  }
+
+  @Test
+  fun testKspClassLoaderCacheWithoutRequestDigestsReloadsAChangedJar() {
+    // Remote persistent workers send no request digests and may reuse a path for a new jar.
     val jar = tmp.newFile("processor.jar").apply { writeBytes(byteArrayOf(1, 2, 3)) }
     val classpath = listOf(jar.absolutePath)
 
     val firstClassLoader = getKspClassLoader(classpath)
     jar.writeBytes(byteArrayOf(4, 5, 6))
 
-    assertThat(getKspClassLoader(classpath)).isSameInstanceAs(firstClassLoader)
+    assertThat(getKspClassLoader(classpath)).isNotSameInstanceAs(firstClassLoader)
   }
 
   @Test
