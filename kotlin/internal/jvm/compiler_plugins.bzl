@@ -136,13 +136,15 @@ def kt_compiler_plugin_impl(ctx):
     # the plugin can differ from the dialect of the compiler that runs it. The rule then replaces
     # every jar with its copy in the compiler dialect.
     deps = ctx.attr.deps
-    classpath = depset(transitive = [d[JavaInfo].transitive_runtime_jars for d in deps])
+    original = depset(transitive = [d[JavaInfo].transitive_runtime_jars for d in deps])
+    infos = [d[_KtCompilerPluginClasspathInfo] for d in deps]
     if ctx.attr.target_embedded_compiler:
-        copies = None if _runs_embedded_compiler(ctx) else "reshaded"
+        cli_classpath = _reshaded_classpath(original, infos, "reshaded")
+        embeddable_classpath = original
     else:
-        copies = "reshaded_embeddable" if _runs_embedded_compiler(ctx) else None
-    if copies:
-        classpath = _reshaded_classpath(classpath, [d[_KtCompilerPluginClasspathInfo] for d in deps], copies)
+        cli_classpath = original
+        embeddable_classpath = _reshaded_classpath(original, infos, "reshaded_embeddable")
+    classpath = embeddable_classpath if _runs_embedded_compiler(ctx) else cli_classpath
 
     options = plugin_common.resolve_plugin_options(ctx.attr.options, _expand_location_with_data_deps(ctx))
 
@@ -151,6 +153,8 @@ def kt_compiler_plugin_impl(ctx):
         _KtCompilerPluginInfo(
             id = plugin_id,
             classpath = classpath,
+            cli_classpath = cli_classpath,
+            embeddable_classpath = embeddable_classpath,
             options = options,
             data = _data_files(ctx),
             stubs = ctx.attr.stubs_phase,

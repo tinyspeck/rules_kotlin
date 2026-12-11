@@ -187,11 +187,17 @@ def _resource_path_relative_to_root(resource):
 
     return resource.path
 
-def _new_plugins_from(targets):
+def _plugin_classpath(plugin, build_tools_api):
+    """The plugin classpath in the dialect of the compiler this compilation runs."""
+    field = "embeddable_classpath" if build_tools_api else "cli_classpath"
+    return getattr(plugin, field, None) or plugin.classpath
+
+def _new_plugins_from(targets, build_tools_api = False):
     """Returns a struct containing the plugin metadata for the given targets.
 
     Args:
         targets: A list of targets.
+        build_tools_api: Whether this compilation runs the Build Tools API (embeddable) compiler.
     Returns:
         A struct containing merged plugins and aggregate classpath/data.
     """
@@ -229,7 +235,7 @@ def _new_plugins_from(targets):
     data = []
     plugins = []
     for p in all_plugins.values():
-        plugin_classpath = [p.classpath]
+        plugin_classpath = [_plugin_classpath(p, build_tools_api)]
         plugin_options = list(p.options)
         plugin_data = getattr(p, "data", None)
         if plugin_data:
@@ -909,7 +915,10 @@ def _prepare_compile_inputs(
     ksp_options = _plugin_mappers.targets_to_ksp_options(ctx.attr.plugins + ctx.attr.deps)
     transitive_runtime_jars = _plugin_mappers.targets_to_transitive_runtime_jars(ctx.attr.plugins + ctx.attr.deps)
     ksp_transitive_runtime_jars = _plugin_mappers.targets_to_ksp_transitive_runtime_jars(ctx.attr.plugins + ctx.attr.deps)
-    plugins = _new_plugins_from(ctx.attr.plugins + _exported_plugins(deps = ctx.attr.deps))
+    plugins = _new_plugins_from(
+        ctx.attr.plugins + _exported_plugins(deps = ctx.attr.deps),
+        build_tools_api = toolchains.kt.experimental_build_tools_api,
+    )
 
     deps_artifacts = _deps_artifacts(toolchains, ctx.attr.deps + ctx.attr.associates)
 

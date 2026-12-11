@@ -12,7 +12,11 @@ KtCompilerPluginOption = provider(
 KtCompilerPluginInfo = provider(
     doc = "Describes a Kotlin compiler plugin.",
     fields = {
-        "classpath": "The kotlin compiler plugin classpath.",
+        "classpath": "The kotlin compiler plugin classpath, in the dialect of the compiler the plugin target's toolchain runs.",
+        "cli_classpath": "The plugin classpath in the CLI-distribution compiler dialect, which the legacy compilation runs.",
+        "embeddable_classpath": "The plugin classpath in the embeddable compiler dialect, which the Build Tools API compilation" +
+                                " runs. The compilation picks this or cli_classpath from its own toolchain, because a plugin" +
+                                " target is analyzed in the exec configuration, which build settings do not reach.",
         "compile": "Run this plugin during koltinc compilation.",
         "data": "Depset of files the plugin reads at compile time: the data files and the runfiles of the data targets." +
                 " They are compilation inputs.",
